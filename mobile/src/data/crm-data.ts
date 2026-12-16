@@ -1,6 +1,8 @@
 export type CustomerStatus = "Lead" | "Em Negociação" | "Proposta Enviada" | "Vendido";
 export type FinancingStatus = "Não iniciado" | "Em análise" | "Aprovado" | "Recusado";
 export type VehicleStatus = "Disponível" | "Reservado" | "Vendido";
+export type VehicleFuel = "Flex" | "Gasolina" | "Diesel" | "Híbrido" | "Elétrico";
+export type VehicleTransmission = "Automático" | "Manual" | "CVT";
 
 export type Interaction = {
   id: string;
@@ -31,6 +33,12 @@ export type Vehicle = {
   km: string;
   price: string;
   status: VehicleStatus;
+  color?: string;
+  fuel?: VehicleFuel;
+  transmission?: VehicleTransmission;
+  plate?: string;
+  notes?: string;
+  image?: string;
 };
 
 export const initialCustomers: Customer[] = [
@@ -153,13 +161,137 @@ export const initialCustomers: Customer[] = [
 ];
 
 export const inventory: Vehicle[] = [
-  { id: "v1", model: "Toyota Corolla XEI", year: 2022, km: "38.400 km", price: "R$ 135.900", status: "Disponível" },
-  { id: "v2", model: "Jeep Compass Longitude", year: 2021, km: "52.100 km", price: "R$ 158.500", status: "Reservado" },
-  { id: "v3", model: "Fiat Toro Volcano", year: 2023, km: "14.900 km", price: "R$ 175.000", status: "Disponível" },
-  { id: "v4", model: "Honda HR-V EXL", year: 2022, km: "41.700 km", price: "R$ 149.900", status: "Vendido" },
-  { id: "v5", model: "VW T-Cross Highline", year: 2023, km: "22.300 km", price: "R$ 142.000", status: "Disponível" },
-  { id: "v6", model: "Ford Ranger XLS", year: 2020, km: "78.600 km", price: "R$ 189.000", status: "Disponível" },
+  {
+    id: "v1",
+    model: "Toyota Corolla XEI",
+    year: 2022,
+    km: "38.400 km",
+    price: "R$ 135.900",
+    status: "Disponível",
+    color: "Prata",
+    fuel: "Flex",
+    transmission: "CVT",
+    plate: "FGH-4A21",
+    notes: "Único dono, revisões em concessionária.",
+  },
+  {
+    id: "v2",
+    model: "Jeep Compass Longitude",
+    year: 2021,
+    km: "52.100 km",
+    price: "R$ 158.500",
+    status: "Reservado",
+    color: "Branco Pérola",
+    fuel: "Flex",
+    transmission: "Automático",
+    plate: "EJK-8B10",
+    notes: "Reservado mediante sinal de entrada.",
+  },
+  {
+    id: "v3",
+    model: "Fiat Toro Volcano",
+    year: 2023,
+    km: "14.900 km",
+    price: "R$ 175.000",
+    status: "Disponível",
+    color: "Cinza Granito",
+    fuel: "Diesel",
+    transmission: "Automático",
+    plate: "GTR-2C98",
+    notes: "4x4, capota marítima e pneus novos.",
+  },
+  {
+    id: "v4",
+    model: "Honda HR-V EXL",
+    year: 2022,
+    km: "41.700 km",
+    price: "R$ 149.900",
+    status: "Vendido",
+    color: "Preto Cristal",
+    fuel: "Flex",
+    transmission: "CVT",
+    plate: "FBC-9D44",
+    notes: "Entregue para Juliana Prado.",
+  },
+  {
+    id: "v5",
+    model: "VW T-Cross Highline",
+    year: 2023,
+    km: "22.300 km",
+    price: "R$ 142.000",
+    status: "Disponível",
+    color: "Azul Norway",
+    fuel: "Flex",
+    transmission: "Automático",
+    plate: "GHM-5E72",
+    notes: "Teto solar panorâmico e painel digital.",
+  },
+  {
+    id: "v6",
+    model: "Ford Ranger XLS",
+    year: 2020,
+    km: "78.600 km",
+    price: "R$ 189.000",
+    status: "Disponível",
+    color: "Prata Geada",
+    fuel: "Diesel",
+    transmission: "Automático",
+    plate: "DXY-7F33",
+    notes: "Laudo cautelar aprovado 100%.",
+  },
 ];
+
+export function parseVehiclePrice(raw: string): number | null {
+  const cleaned = raw.replace(/R\$/gi, "").trim();
+  if (!cleaned) return null;
+  if (cleaned.includes(",")) {
+    const [intPart = "", decPart = ""] = cleaned.split(",");
+    const intDigits = intPart.replace(/\D/g, "");
+    const decDigits = decPart.replace(/\D/g, "").slice(0, 2);
+    if (!intDigits && !decDigits) return null;
+    const value = Number(`${intDigits || "0"}.${decDigits.padEnd(2, "0")}`);
+    return Number.isFinite(value) ? value : null;
+  }
+  const digits = cleaned.replace(/\D/g, "");
+  if (!digits) return null;
+  const value = Number(digits);
+  return Number.isFinite(value) ? value : null;
+}
+
+export function formatVehiclePrice(raw: string): string {
+  const value = parseVehiclePrice(raw);
+  if (value === null) return raw.trim();
+  const hasCents = Math.round(value * 100) % 100 !== 0;
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0,
+  })
+    .format(value)
+    .replace(/\u00a0/g, " ");
+}
+
+export function stripPriceFormatting(price: string): string {
+  return price.replace(/^R\$\s*/i, "").trim();
+}
+
+export function parseVehicleKm(raw: string): number | null {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return null;
+  const value = Number(digits);
+  return Number.isFinite(value) ? value : null;
+}
+
+export function formatVehicleKm(raw: string): string {
+  const value = parseVehicleKm(raw);
+  if (value === null) return "0 km";
+  return `${value.toLocaleString("pt-BR")} km`;
+}
+
+export function stripKmFormatting(km: string): string {
+  return km.replace(/\s*km$/i, "").trim();
+}
 
 export const metrics = [
   { label: "Total de Clientes", value: "248", delta: "+12 esta semana", icon: "users" as const },

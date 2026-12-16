@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { SafeAreaView, View, Text, TouchableOpacity, StatusBar, StyleSheet, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { Customer, initialCustomers, inventory } from "./src/data/crm-data";
+import { Customer, Vehicle, initialCustomers, inventory as initialInventory } from "./src/data/crm-data";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { ClientesScreen } from "./src/screens/ClientesScreen";
 import { ClienteDetalheScreen } from "./src/screens/ClienteDetalheScreen";
@@ -23,6 +23,7 @@ const tabs: { key: TabKey; label: string; icon: keyof typeof Feather.glyphMap }[
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("dashboard");
   const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
+  const [vehicles, setVehicles] = useState<Vehicle[]>(initialInventory);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
   function handleSelectCustomer(customer: Customer) {
@@ -33,6 +34,18 @@ export default function App() {
     setCustomers((prev) => [newCustomer, ...prev]);
   }
 
+  function handleAddVehicle(newVehicle: Vehicle) {
+    setVehicles((prev) => [newVehicle, ...prev]);
+  }
+
+  function handleUpdateVehicle(updatedVehicle: Vehicle) {
+    setVehicles((prev) => prev.map((v) => (v.id === updatedVehicle.id ? updatedVehicle : v)));
+  }
+
+  function handleDeleteVehicle(vehicleId: string) {
+    setVehicles((prev) => prev.filter((v) => v.id !== vehicleId));
+  }
+
   function getHeaderSubtitle() {
     if (selectedCustomer) return `Interesse: ${selectedCustomer.interest}`;
     switch (activeTab) {
@@ -41,7 +54,7 @@ export default function App() {
       case "clientes":
         return `${customers.length} clientes cadastrados`;
       case "estoque":
-        return `${inventory.length} veículos no pátio`;
+        return `${vehicles.length} ${vehicles.length === 1 ? "veículo" : "veículos"} no pátio`;
       case "financiamentos":
         return `${customers.filter((c) => c.financing !== "Não iniciado").length} propostas em andamento`;
       case "configuracoes":
@@ -107,7 +120,14 @@ export default function App() {
                 onSelectCustomer={handleSelectCustomer}
               />
             )}
-            {activeTab === "estoque" && <EstoqueScreen />}
+            {activeTab === "estoque" && (
+              <EstoqueScreen
+                vehicles={vehicles}
+                onAddVehicle={handleAddVehicle}
+                onUpdateVehicle={handleUpdateVehicle}
+                onDeleteVehicle={handleDeleteVehicle}
+              />
+            )}
             {activeTab === "financiamentos" && (
               <FinanciamentosScreen customers={customers} onSelectCustomer={handleSelectCustomer} />
             )}
