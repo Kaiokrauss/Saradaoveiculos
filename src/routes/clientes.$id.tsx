@@ -1,8 +1,9 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Phone, Mail, MapPin, Car, Wallet, MessageCircle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { FinancingBadge, StatusBadge } from "@/components/StatusBadge";
-import { customers } from "@/lib/crm-data";
+import { CUSTOMERS_STORAGE_KEY, customers as seedCustomers, type Customer } from "@/lib/crm-data";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/clientes/$id")({
@@ -22,7 +23,24 @@ export const Route = createFileRoute("/clientes/$id")({
 
 function CustomerDetail() {
   const { id } = Route.useParams();
-  const customer = customers.find((c) => c.id === id) ?? customers[0]!;
+  const [allCustomers, setAllCustomers] = useState<Customer[]>(seedCustomers);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(CUSTOMERS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Customer[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setAllCustomers(parsed);
+        }
+      }
+    } catch {
+      // Ignora erro de leitura local
+    }
+  }, []);
+
+  const customer = allCustomers.find((c) => c.id === id) ?? allCustomers[0] ?? seedCustomers[0]!;
+  const digits = customer.phone.replace(/\D/g, "");
 
   return (
     <AppShell title={customer.name} subtitle={`Interesse: ${customer.interest}`}>
@@ -52,7 +70,7 @@ function CustomerDetail() {
           <ul className="space-y-3 text-sm">
             {[
               { icon: Phone, value: customer.phone },
-              { icon: Mail, value: customer.email },
+              { icon: Mail, value: customer.email || "E-mail não informado" },
               { icon: MapPin, value: customer.city },
               { icon: Car, value: customer.interest },
               { icon: Wallet, value: `Orçamento: ${customer.budget}` },
@@ -73,15 +91,22 @@ function CustomerDetail() {
             <div className="mt-2">
               <FinancingBadge status={customer.financing} />
             </div>
-            <p className="mt-3 text-sm text-muted-foreground">{customer.notes}</p>
+            <p className="mt-3 text-sm text-muted-foreground">{customer.notes || "Sem observações cadastradas."}</p>
           </div>
 
           <div className="flex gap-2">
-            <Button className="bg-gradient-brand hover:shadow-brand flex-1 text-primary-foreground transition-all">
-              <MessageCircle className="size-4" /> WhatsApp
+            <Button
+              asChild
+              className="bg-gradient-brand hover:shadow-brand flex-1 text-primary-foreground transition-all"
+            >
+              <a href={`https://wa.me/55${digits}`} target="_blank" rel="noreferrer">
+                <MessageCircle className="size-4" /> WhatsApp
+              </a>
             </Button>
-            <Button variant="outline" className="flex-1">
-              <Phone className="size-4" /> Ligar
+            <Button asChild variant="outline" className="flex-1">
+              <a href={`tel:${digits}`}>
+                <Phone className="size-4" /> Ligar
+              </a>
             </Button>
           </div>
         </section>

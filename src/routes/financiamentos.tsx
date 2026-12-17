@@ -1,7 +1,8 @@
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { FinancingBadge } from "@/components/StatusBadge";
-import { customers } from "@/lib/crm-data";
+import { CUSTOMERS_STORAGE_KEY, customers as seedCustomers, type Customer } from "@/lib/crm-data";
 
 export const Route = createFileRoute("/financiamentos")({
   head: () => ({
@@ -19,7 +20,23 @@ export const Route = createFileRoute("/financiamentos")({
 });
 
 function Financiamentos() {
-  const rows = customers.filter((c) => c.financing !== "Não iniciado");
+  const [allCustomers, setAllCustomers] = useState<Customer[]>(seedCustomers);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(CUSTOMERS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Customer[];
+        if (Array.isArray(parsed)) {
+          setAllCustomers(parsed);
+        }
+      }
+    } catch {
+      // Ignora erro de leitura local
+    }
+  }, []);
+
+  const rows = allCustomers.filter((c) => c.financing !== "Não iniciado");
 
   return (
     <AppShell title="Financiamentos" subtitle={`${rows.length} propostas em andamento`}>

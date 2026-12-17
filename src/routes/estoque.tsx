@@ -42,6 +42,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   formatVehicleKm,
   formatVehiclePrice,
+  INVENTORY_STORAGE_KEY,
   inventory as seedInventory,
   parseVehicleKm,
   parseVehiclePrice,
@@ -68,7 +69,7 @@ export const Route = createFileRoute("/estoque")({
   component: Estoque,
 });
 
-const STORAGE_KEY = "saradao:inventory:v1";
+const STORAGE_KEY = INVENTORY_STORAGE_KEY;
 
 const statusClass: Record<VehicleStatus, string> = {
   Disponível: "bg-success/12 text-success border-success/25",

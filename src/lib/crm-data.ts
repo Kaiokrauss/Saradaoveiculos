@@ -1,3 +1,6 @@
+export const INVENTORY_STORAGE_KEY = "saradao:inventory:v1";
+export const CUSTOMERS_STORAGE_KEY = "saradao:customers:v1";
+
 export type CustomerStatus = "Lead" | "Em Negociação" | "Proposta Enviada" | "Vendido";
 export type FinancingStatus = "Não iniciado" | "Em análise" | "Aprovado" | "Recusado";
 export type VehicleStatus = "Disponível" | "Reservado" | "Vendido";
